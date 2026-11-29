@@ -85,7 +85,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             <div class="auth-card-brand"><span class="brand-mark">P</span><span>Pig Services</span></div>
             <div class="tab-links"><a class="<?= $mode === 'login' ? 'active' : '' ?>" href="index.php?mode=login#access">Sign in</a><a class="<?= $mode === 'register' ? 'active' : '' ?>" href="index.php?mode=register#access">Create account</a></div>
             <?php if ($flash = take_flash()): ?><div class="alert success" role="status"><?= e($flash['message']) ?></div><?php endif; ?>
-            <?php render_errors($errors, $mode === 'login' ? 'We couldn’t sign you in' : 'We couldn’t create your account'); ?>
+            <?php render_errors($errors, $mode === 'login' ? 'We couldn\'t sign you in' : 'We couldn\'t create your account'); ?>
             <?php if ($mode === 'login'): ?>
                 <h2>Welcome back</h2><p>Sign in to manage your Pig Services activity.</p>
                 <form method="post"><input type="hidden" name="mode" value="login"><label>Email<input type="email" name="email" required autocomplete="email"></label><label>Password<div class="password-control"><input id="login-password" type="password" name="password" required autocomplete="current-password"><button class="password-toggle" type="button" data-target="login-password" aria-label="Show password" title="Show password">&#128065;</button></div></label><button class="button primary" type="submit">Sign in</button></form>
