@@ -2,7 +2,7 @@
 
 require_once __DIR__ . '/auth.php';
 
-$allowedPages = ['about', 'services', 'how-it-works', 'features', 'contact'];
+$allowedPages = ['about', 'services', 'how-it-works', 'features', 'contact', 'privacy', 'terms'];
 $page = (string) ($_GET['page'] ?? 'about');
 if (!in_array($page, $allowedPages, true)) {
     redirect('index.php');
@@ -14,6 +14,8 @@ $pageData = [
     'how-it-works' => ['eyebrow' => 'How It Works', 'title' => 'A clear path from search to service.', 'intro' => 'Create a profile, find breeding or veterinary support, and coordinate directly with the service provider.'],
     'features' => ['eyebrow' => 'Platform Features', 'title' => 'Organized tools for confident decisions.', 'intro' => 'Everything is designed around clear profiles, reliable requests, and private transaction communication.'],
     'contact' => ['eyebrow' => 'Contact Us', 'title' => 'Let’s make local pig services easier.', 'intro' => 'Connect with the Pig Services community in Bindoy, Negros Oriental.'],
+    'privacy' => ['eyebrow' => 'Privacy Policy', 'title' => 'How Pig Services handles your information.', 'intro' => 'We collect only the information needed to operate accounts, connect users, coordinate services, and support transaction communication.'],
+    'terms' => ['eyebrow' => 'Terms & Conditions', 'title' => 'Use the platform with care and accountability.', 'intro' => 'By creating an account or using Pig Services, you agree to these rules for responsible service coordination.'],
 ];
 $currentPage = $pageData[$page];
 ?><!doctype html>
@@ -51,6 +53,10 @@ $currentPage = $pageData[$page];
         </section>
     <?php elseif ($page === 'features'): ?>
         <section class="shell content-section"><div class="content-grid feature-grid-large"><div><h2>Profiles</h2><p>Owners and providers can update their name, phone, address, email, and password securely.</p></div><div><h2>Service directory</h2><p>Separate breeding and veterinary service areas make it easier to find the right support.</p></div><div><h2>Requests</h2><p>Every request has a date, status, owner details, and a direct path to its conversation.</p></div><div><h2>Messaging</h2><p>Both sides can reply to individual messages and see clear dates and timestamps.</p></div></div></section>
+    <?php elseif ($page === 'privacy'): ?>
+        <section class="shell content-section"><div class="content-narrow"><h2>Information we collect</h2><p>This includes your name, email address, phone number, address, profile details, service listings, requests, and messages you choose to send.</p><h2>How information is used</h2><p>We use information to authenticate users, display relevant contact details for active transactions, organize requests, send notifications, and provide platform support.</p><h2>Information sharing</h2><p>We do not sell your personal information. Contact details may be visible to the other participant in a service transaction so coordination can happen.</p><h2>Protecting your account</h2><p>Keep your account information accurate, protect your password, and contact the administrator if you notice unauthorized activity.</p></div></section>
+    <?php elseif ($page === 'terms'): ?>
+        <section class="shell content-section"><div class="content-narrow"><ol><li>Provide truthful account, contact, service, and availability information.</li><li>Use the platform only for legitimate pig breeding and veterinary service coordination.</li><li>Communicate respectfully and do not send harmful, misleading, or abusive content.</li><li>Service providers are responsible for their listings, professional claims, appointments, and care decisions.</li><li>Veterinary services should be provided by qualified professionals and follow appropriate assessments and treatments.</li><li>Pig Services organizes requests and messages but does not guarantee transactions, diagnoses, treatments, outcomes, or agreements between users.</li></ol></div></section>
     <?php else: ?>
         <section class="shell content-section contact-page"><div><span class="eyebrow">Community support</span><h2>Find Pig Services in Bindoy.</h2><p>For account or service questions, use your registered account to connect with the people involved in your transaction.</p><a class="button primary" href="index.php?mode=register#access">Create an account</a></div><div class="contact-details"><strong>Location</strong><span>Bindoy, Negros Oriental</span><strong>Email</strong><a href="mailto:info@pigservices.local">info@pigservices.local</a><strong>Phone</strong><a href="tel:+639171234567">+63 917 123 4567</a></div></section>
     <?php endif; ?>

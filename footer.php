@@ -1,3 +1,7 @@
+<?php
+require_once __DIR__ . '/auth.php';
+$footerUser = current_user();
+?>
 <footer class="site-footer">
     <div class="shell footer-grid">
         <div class="footer-brand">
@@ -20,8 +24,14 @@
         </div>
         <div class="footer-column">
             <h3>Account</h3>
-            <a href="index.php?mode=login#access">Sign in</a>
-            <a href="index.php?mode=register#access">Create account</a>
+            <?php if ($footerUser): ?>
+                <a href="dashboard.php">Dashboard</a>
+                <a href="profile.php">My profile</a>
+                <a href="logout.php">Sign out</a>
+            <?php else: ?>
+                <a href="index.php?mode=login#access">Sign in</a>
+                <a href="index.php?mode=register#access">Create account</a>
+            <?php endif; ?>
             <h3 class="footer-subheading">User Support</h3>
             <a href="site_page.php?page=contact">Contact Us</a>
             <span>Bindoy, Negros Oriental</span>
@@ -31,6 +41,6 @@
     </div>
     <div class="shell footer-bottom">
         <span>&copy; 2026 Pig Services. All Rights Reserved.</span>
-        <span><a href="index.php#privacy">Privacy Policy</a> · <a href="index.php#terms">Terms &amp; Conditions</a></span>
+        <span><a href="site_page.php?page=privacy">Privacy Policy</a> · <a href="site_page.php?page=terms">Terms &amp; Conditions</a></span>
     </div>
 </footer>
