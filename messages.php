@@ -1,6 +1,7 @@
 <?php
 
 require_once __DIR__ . '/auth.php';
+require_once __DIR__ . '/realtime.php';
 
 $user = require_login();
 if ($user['role'] === 'admin') {
@@ -32,15 +33,65 @@ if (!$request) {
 
 $recipientId = (int) $request['female_id'] === (int) $user['id'] ? (int) $request['male_id'] : (int) $request['female_id'];
 $errors = [];
+$realtimeConfig = realtime_config();
+
+if ($_SERVER['REQUEST_METHOD'] === 'GET' && isset($_GET['updates'])) {
+    $afterId = max(0, (int) ($_GET['after_id'] ?? 0));
+    $statement = $pdo->prepare(
+        'SELECT messages.id, messages.sender_id, messages.message, messages.created_at, users.full_name AS sender_name
+         FROM messages
+         JOIN users ON users.id = messages.sender_id
+         WHERE messages.request_id = ? AND messages.id > ?
+         ORDER BY messages.id ASC
+         LIMIT 100'
+    );
+    $statement->execute([$requestId, $afterId]);
+    $updates = $statement->fetchAll();
+    foreach ($updates as &$update) {
+        $update['display_time'] = date('M j, Y · g:i A', strtotime($update['created_at']));
+        $update['id'] = (int) $update['id'];
+        $update['sender_id'] = (int) $update['sender_id'];
+    }
+    unset($update);
+
+    $readStatement = $pdo->prepare('UPDATE messages SET read_at = CURRENT_TIMESTAMP WHERE request_id = ? AND recipient_id = ? AND read_at IS NULL');
+    $readStatement->execute([$requestId, $user['id']]);
+    header('Content-Type: application/json; charset=utf-8');
+    header('Cache-Control: no-store');
+    echo json_encode(['messages' => $updates], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT);
+    exit;
+}
+
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $message = trim((string) ($_POST['message'] ?? ''));
-    if ($message === '') {
+    if (!verify_csrf_token((string) ($_POST['csrf_token'] ?? ''))) {
+        $errors[] = 'Your session expired. Refresh the page and try again.';
+    } elseif (($_POST['action'] ?? '') === 'mark_read') {
+        $readStatement = $pdo->prepare('UPDATE messages SET read_at = CURRENT_TIMESTAMP WHERE request_id = ? AND recipient_id = ? AND read_at IS NULL');
+        $readStatement->execute([$requestId, $user['id']]);
+        http_response_code(204);
+        exit;
+    } elseif (($_POST['action'] ?? '') !== 'send_message') {
+        http_response_code(400);
+        exit;
+    } elseif (($message = trim((string) ($_POST['message'] ?? ''))) === '') {
         $errors[] = 'Write a message before sending.';
     } elseif (strlen($message) > 2000) {
         $errors[] = 'Messages must be 2,000 characters or fewer.';
     } else {
         $statement = $pdo->prepare('INSERT INTO messages (request_id, sender_id, recipient_id, message) VALUES (?, ?, ?, ?)');
         $statement->execute([$requestId, $user['id'], $recipientId, $message]);
+        if ($realtimeConfig !== null) {
+            $published = realtime_publish('private-request-' . $requestId, 'new-message', [
+                'id' => (int) $pdo->lastInsertId(),
+                'sender_id' => (int) $user['id'],
+                'sender_name' => $user['full_name'],
+                'message' => $message,
+                'display_time' => date('M j, Y · g:i A'),
+            ]);
+            if (!$published) {
+                flash('info', 'Your message was saved, but live delivery is temporarily unavailable. The recipient can refresh to see it.');
+            }
+        }
         redirect('messages.php?request_id=' . $requestId);
     }
 }
@@ -51,6 +102,7 @@ $messageStatement = $pdo->prepare('SELECT messages.*, users.full_name AS sender_
 $messageStatement->execute([$requestId]);
 $messages = $messageStatement->fetchAll();
 $otherName = (int) $request['female_id'] === (int) $user['id'] ? $request['male_name'] : $request['female_name'];
+$flash = take_flash();
 ?><!doctype html>
 <html lang="en">
 <head>
@@ -67,12 +119,19 @@ $otherName = (int) $request['female_id'] === (int) $user['id'] ? $request['male_
 <main class="shell messages-page">
     <div class="page-heading"><div><span class="eyebrow">Transaction conversation</span><h1>Messages with <?= e($otherName) ?></h1><p class="hero-copy">Keep questions, scheduling details, and updates together with this service request.</p></div><span class="status <?= strtolower($request['status']) ?>"><?= e($request['status']) ?></span></div>
     <section class="panel conversation-card">
-        <div class="conversation-meta"><div><strong><?= e($request['pig_name']) ?></strong><span><?= e($request['breed']) ?> · Request <?= e($request['reference_no']) ?></span></div><time datetime="<?= e($request['preferred_date']) ?>">Preferred date: <?= e(date('M j, Y', strtotime($request['preferred_date']))) ?></time></div>
+        <div class="conversation-meta"><div><strong><?= e($request['pig_name']) ?></strong><span><?= e($request['breed']) ?> · Request <?= e($request['reference_no']) ?></span></div><div class="conversation-meta-side"><?php if ($realtimeConfig !== null): ?><span class="realtime-status" id="realtime-status" role="status">Connecting to live chat…</span><?php endif; ?><time datetime="<?= e($request['preferred_date']) ?>">Preferred date: <?= e(date('M j, Y', strtotime($request['preferred_date']))) ?></time></div></div>
+        <?php if ($flash): ?><div class="alert <?= e($flash['type']) ?>" role="<?= $flash['type'] === 'error' ? 'alert' : 'status' ?>"><?= e($flash['message']) ?></div><?php endif; ?>
+        <?php if ($realtimeConfig === null): ?><div class="alert info" role="status">Live chat is not configured on this server yet. Messages still work and can be seen after refreshing.</div><?php endif; ?>
         <?php render_errors($errors, 'We couldn\'t send your message'); ?>
-        <div class="message-list"><?php if ($messages): ?><?php foreach ($messages as $item): ?><article class="message-bubble <?= (int) $item['sender_id'] === (int) $user['id'] ? 'mine' : 'theirs' ?>"><div class="message-author"><?= e((int) $item['sender_id'] === (int) $user['id'] ? 'You' : $item['sender_name']) ?></div><p><?= nl2br(e($item['message'])) ?></p><div class="message-footer"><time datetime="<?= e($item['created_at']) ?>"><?= e(date('M j, Y · g:i A', strtotime($item['created_at']))) ?></time><button class="reply-button" type="button" data-reply-author="<?= e($item['sender_name']) ?>" data-reply-text="<?= e($item['message']) ?>">Reply</button></div></article><?php endforeach; ?><?php else: ?><p class="empty-state">No messages yet. Start the conversation with <?= e($otherName) ?>.</p><?php endif; ?></div>
-        <form class="message-composer" method="post"><input type="hidden" name="request_id" value="<?= (int) $request['id'] ?>"><label for="message">Write a message</label><div id="reply-context" class="reply-context" hidden></div><textarea id="message" name="message" rows="3" maxlength="2000" placeholder="Ask a question or share an update..." required></textarea><div class="composer-footer"><small>Messages are visible only to the owners involved in this request.</small><button class="button primary" type="submit">Send message</button></div></form>
+        <div class="message-list"><?php if ($messages): ?><?php foreach ($messages as $item): ?><article class="message-bubble <?= (int) $item['sender_id'] === (int) $user['id'] ? 'mine' : 'theirs' ?>" data-message-id="<?= (int) $item['id'] ?>"><div class="message-author"><?= e((int) $item['sender_id'] === (int) $user['id'] ? 'You' : $item['sender_name']) ?></div><p><?= nl2br(e($item['message'])) ?></p><div class="message-footer"><time datetime="<?= e($item['created_at']) ?>"><?= e(date('M j, Y · g:i A', strtotime($item['created_at']))) ?></time><button class="reply-button" type="button" data-reply-author="<?= e($item['sender_name']) ?>" data-reply-text="<?= e($item['message']) ?>">Reply</button></div></article><?php endforeach; ?><?php else: ?><p class="empty-state">No messages yet. Start the conversation with <?= e($otherName) ?>.</p><?php endif; ?></div>
+        <form class="message-composer" method="post"><input type="hidden" name="action" value="send_message"><input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>"><input type="hidden" name="request_id" value="<?= (int) $request['id'] ?>"><label for="message">Write a message</label><div id="reply-context" class="reply-context" hidden></div><textarea id="message" name="message" rows="3" maxlength="2000" placeholder="Ask a question or share an update..." required></textarea><div class="composer-footer"><small>Messages are visible only to the owners involved in this request.</small><button class="button primary" type="submit">Send message</button></div></form>
     </section>
     </main><?php require __DIR__ . '/footer.php'; ?>
 <script src="assets/app.js"></script>
+<?php if ($realtimeConfig !== null): ?>
+    <div id="realtime-chat" hidden data-channel="<?= e('private-request-' . (string) $request['id']) ?>" data-key="<?= e($realtimeConfig['key']) ?>" data-cluster="<?= e($realtimeConfig['cluster']) ?>" data-auth-endpoint="realtime_auth.php" data-updates-url="messages.php?request_id=<?= (int) $request['id'] ?>" data-csrf-token="<?= e(csrf_token()) ?>" data-current-user-id="<?= (int) $user['id'] ?>"></div>
+    <script src="https://js.pusher.com/8.3.0/pusher.min.js"></script>
+    <script src="assets/realtime-chat.js"></script>
+<?php endif; ?>
 </body>
 </html>
