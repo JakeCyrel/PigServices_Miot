@@ -266,6 +266,9 @@ textarea { resize: vertical; }
 .form-grid .wide { grid-column: 1 / -1; }
 .service-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 42px; }
 .service-card { padding: 20px; }
+.service-image, .service-image-placeholder { display: block; width: calc(100% + 40px); height: 190px; margin: -20px -20px 16px; border-radius: 12px 12px 0 0; }
+.service-image { object-fit: cover; background: #edf3eb; }
+.service-image-placeholder { display: grid; place-items: center; background: #edf3eb; color: var(--muted); font-size: .85rem; }
 .service-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .service-top strong { color: var(--green); white-space: nowrap; }
 .service-card small { color: var(--muted); }

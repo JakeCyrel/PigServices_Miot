@@ -13,6 +13,8 @@ Responsive PHP/MySQL starter system for connecting male and female pig owners in
 
 The demo listing is included for testing. New accounts are available immediately after registration. Administrators can view the registered user directory from their dashboard.
 
+For an existing database, run `migrations/2026_11_29_add_service_image.sql` once in phpMyAdmin before using the pig photo upload. Ensure the PHP/Apache process can write to `storage/pigs/`, and allow uploads up to 5 MB in PHP settings. Uploaded images are limited to JPEG, PNG, and WebP; they are served only to signed-in users for active breeding listings.
+
 ## Publish a visual preview with GitHub Pages
 
 The static preview is in `docs/`. It shows the public landing page and works on phones, but GitHub Pages does not run PHP or MySQL, so sign-in, registration, service requests, and messaging are disabled there.
