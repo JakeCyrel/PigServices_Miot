@@ -35,6 +35,7 @@ if (!$request) {
 
 $recipientId = (int) $request['female_id'] === (int) $user['id'] ? (int) $request['male_id'] : (int) $request['female_id'];
 $errors = [];
+$message = trim((string) ($_POST['message'] ?? ''));
 $realtimeConfig = realtime_config();
 
 if ($_SERVER['REQUEST_METHOD'] === 'GET' && isset($_GET['updates'])) {
@@ -74,26 +75,33 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         exit;
     } elseif (($_POST['action'] ?? '') !== 'send_message') {
         render_error_page(400, 'Unable to process this action', 'The action could not be recognized. Return to your inbox and try again.', 'messages.php', 'Back to messages');
-    } elseif (($message = trim((string) ($_POST['message'] ?? ''))) === '') {
+    } elseif ($message === '') {
         $errors[] = 'Write a message before sending.';
     } elseif (strlen($message) > 2000) {
         $errors[] = 'Messages must be 2,000 characters or fewer.';
     } else {
-        $statement = $pdo->prepare('INSERT INTO messages (request_id, sender_id, recipient_id, message) VALUES (?, ?, ?, ?)');
-        $statement->execute([$requestId, $user['id'], $recipientId, $message]);
-        if ($realtimeConfig !== null) {
-            $published = realtime_publish('private-request-' . $requestId, 'new-message', [
-                'id' => (int) $pdo->lastInsertId(),
-                'sender_id' => (int) $user['id'],
-                'sender_name' => $user['full_name'],
-                'message' => $message,
-                'display_time' => date('M j, Y · g:i A'),
-            ]);
-            if (!$published) {
-                flash('info', 'Your message was saved, but live delivery is temporarily unavailable. The recipient can refresh to see it.');
-            }
+        try {
+            $statement = $pdo->prepare('INSERT INTO messages (request_id, sender_id, recipient_id, message) VALUES (?, ?, ?, ?)');
+            $statement->execute([$requestId, $user['id'], $recipientId, $message]);
+        } catch (PDOException $exception) {
+            error_log('Unable to save a conversation message: ' . $exception->getMessage());
+            $errors[] = 'We could not send your message right now. Your text is still here; please try again.';
         }
-        redirect('messages.php?request_id=' . $requestId);
+        if (!$errors) {
+            if ($realtimeConfig !== null) {
+                $published = realtime_publish('private-request-' . $requestId, 'new-message', [
+                    'id' => (int) $pdo->lastInsertId(),
+                    'sender_id' => (int) $user['id'],
+                    'sender_name' => $user['full_name'],
+                    'message' => $message,
+                    'display_time' => date('M j, Y · g:i A'),
+                ]);
+                if (!$published) {
+                    flash('info', 'Your message was saved, but live delivery is temporarily unavailable. The recipient can refresh to see it.');
+                }
+            }
+            redirect('messages.php?request_id=' . $requestId);
+        }
     }
 }
 
@@ -125,7 +133,7 @@ $flash = take_flash();
         <?php if ($realtimeConfig === null): ?><div class="alert info" role="status">Live chat is not configured on this server yet. Messages still work and can be seen after refreshing.</div><?php endif; ?>
         <?php render_errors($errors, 'We couldn\'t send your message'); ?>
         <div class="message-list" aria-live="polite" aria-relevant="additions"><?php if ($messages): ?><?php foreach ($messages as $item): ?><article class="message-bubble <?= (int) $item['sender_id'] === (int) $user['id'] ? 'mine' : 'theirs' ?>" data-message-id="<?= (int) $item['id'] ?>"><div class="message-author"><?= e((int) $item['sender_id'] === (int) $user['id'] ? 'You' : $item['sender_name']) ?></div><p><?= nl2br(e($item['message'])) ?></p><div class="message-footer"><time datetime="<?= e($item['created_at']) ?>"><?= e(date('M j, Y · g:i A', strtotime($item['created_at']))) ?></time><button class="reply-button" type="button" data-reply-author="<?= e($item['sender_name']) ?>" data-reply-text="<?= e($item['message']) ?>">Reply</button></div></article><?php endforeach; ?><?php else: ?><p class="empty-state">No messages yet. Start the conversation with <?= e($otherName) ?>.</p><?php endif; ?></div>
-        <form class="message-composer" method="post"><input type="hidden" name="action" value="send_message"><input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>"><input type="hidden" name="request_id" value="<?= (int) $request['id'] ?>"><label for="message">Write a message</label><div id="reply-context" class="reply-context" hidden></div><textarea id="message" name="message" rows="3" maxlength="2000" placeholder="Ask a question or share an update..." required></textarea><div class="composer-footer"><small>Messages are visible only to the owners involved in this request.</small><button class="button primary" type="submit">Send message</button></div></form>
+        <form class="message-composer" method="post"><input type="hidden" name="action" value="send_message"><input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>"><input type="hidden" name="request_id" value="<?= (int) $request['id'] ?>"><label for="message">Write a message</label><div id="reply-context" class="reply-context" hidden></div><textarea id="message" name="message" rows="3" maxlength="2000" placeholder="Ask a question or share an update..." required><?= e($message) ?></textarea><div class="composer-footer"><small>Messages are visible only to the owners involved in this request.</small><button class="button primary" type="submit">Send message</button></div></form>
     </section>
     </main><?php require __DIR__ . '/footer.php'; ?>
 <script src="assets/app.js"></script>
