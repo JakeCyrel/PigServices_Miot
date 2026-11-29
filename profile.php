@@ -63,7 +63,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 <body>
 <header class="shell topbar">
     <a class="brand" href="dashboard.php"><span class="brand-mark">P</span> Pig Services</a>
-    <nav class="nav"><?php render_back_link('dashboard.php', 'Back to dashboard'); ?><a class="button light small" href="dashboard.php">Dashboard</a><a class="button light small" href="messages.php">Messages</a><a class="button light small" href="logout.php">Sign out</a></nav>
+    <nav class="nav"><?php render_back_link('dashboard.php', 'Back to dashboard'); ?><a class="button light small" href="messages.php">Messages</a><a class="button light small" href="logout.php">Sign out</a></nav>
 </header>
 <main class="shell profile-page">
     <div class="page-heading"><div><span class="eyebrow">Account settings</span><h1>My profile</h1><p class="hero-copy">Keep your contact information current so other owners can connect with you confidently.</p></div><span class="role-badge"><?= e(str_replace('_', ' ', $user['role'])) ?></span></div>
