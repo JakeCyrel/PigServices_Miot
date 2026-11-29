@@ -17,7 +17,10 @@ if ($requestId === 0) {
     <html lang="en">
     <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Messages | Pig Services</title><link rel="stylesheet" href="assets/style.css"></head>
     <body>
-    <header class="shell topbar"><a class="brand" href="dashboard.php"><span class="brand-mark">P</span> Pig Services</a>    <nav class="nav"><?php render_back_link('messages.php', 'Back to messages'); ?><a class="button light small" href="dashboard.php">Dashboard</a><a class="button light small" href="profile.php">My profile</a></nav></header>
+    <header class="shell topbar">
+        <a class="brand" href="dashboard.php"><span class="brand-mark">P</span> Pig Services</a>
+        <nav class="nav"><?php render_back_link('dashboard.php', 'Back to dashboard'); ?><a class="button light small" href="dashboard.php">Dashboard</a><a class="button light small" href="profile.php">My profile</a></nav>
+    </header>
     <main class="shell messages-page"><div class="page-heading"><div><span class="eyebrow">Inbox</span><h1>Your conversations</h1><p class="hero-copy">Private messages connected to your service requests.</p></div></div><section class="panel inbox-card"><div class="section-heading"><div><span class="eyebrow">Transactions</span><h2>Message threads</h2></div></div><?php if ($threads): ?><div class="thread-list"><?php foreach ($threads as $thread): ?><a class="thread-row" href="messages.php?request_id=<?= (int) $thread['id'] ?>"><div class="thread-avatar"><?= e(strtoupper(substr($thread['other_name'], 0, 1))) ?></div><div class="thread-content"><strong><?= e($thread['other_name']) ?></strong><span><?= e($thread['pig_name']) ?> · <?= e($thread['reference_no']) ?></span></div><div class="thread-meta"><span class="status <?= strtolower($thread['status']) ?>"><?= e($thread['status']) ?></span><?php if ((int) $thread['unread_count'] > 0): ?><b class="notification-count"><?= (int) $thread['unread_count'] ?></b><?php endif; ?><?php if ($thread['last_message_at']): ?><time><?= e(date('M j, g:i A', strtotime($thread['last_message_at']))) ?></time><?php endif; ?></div></a><?php endforeach; ?></div><?php else: ?><p class="empty-state">You do not have any service conversations yet. Open a service request to start one.</p><?php endif; ?></section></main><?php require __DIR__ . '/footer.php'; ?>
     </body>
     </html><?php
@@ -112,7 +115,7 @@ $flash = take_flash();
 <body>
 <header class="shell topbar">
     <a class="brand" href="dashboard.php"><span class="brand-mark">P</span> Pig Services</a>
-    <nav class="nav"><?php render_back_link('dashboard.php', 'Back to dashboard'); ?><a class="button light small" href="dashboard.php">Dashboard</a><a class="button light small" href="profile.php">My profile</a></nav>
+    <nav class="nav"><?php render_back_link('messages.php', 'Back to messages'); ?><a class="button light small" href="dashboard.php">Dashboard</a><a class="button light small" href="profile.php">My profile</a></nav>
 </header>
 <main class="shell messages-page">
     <div class="page-heading"><div><span class="eyebrow">Transaction conversation</span><h1>Messages with <?= e($otherName) ?></h1><p class="hero-copy">Keep questions, scheduling details, and updates together with this service request.</p></div><span class="status <?= strtolower($request['status']) ?>"><?= e($request['status']) ?></span></div>
