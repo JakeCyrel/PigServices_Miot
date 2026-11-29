@@ -22,7 +22,7 @@ function require_login(): array
 {
     $user = current_user();
     if (!$user) {
-        redirect('index.php');
+        redirect('index.php?mode=login#access');
     }
     return $user;
 }
