@@ -229,6 +229,7 @@ textarea { resize: vertical; }
 .map-page { padding: 48px 0 70px; }
 .map-panel { padding: 14px; }
 #community-map { width: 100%; min-height: 440px; height: min(68vh, 700px); border-radius: 8px; background: #edf3eb; }
+#map-retry[hidden] { display: none; }
 .map-panel .location-status { padding: 4px 4px 0; }
 .map-attribution-note { padding: 10px 4px 2px; border-top: 1px solid var(--line); color: var(--muted); font-size: .78rem; line-height: 1.5; }
 .map-attribution-note a { color: var(--green); text-decoration: underline; }

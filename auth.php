@@ -10,7 +10,7 @@ function e(?string $value): string
 function render_location_picker(string $prefix, array $selected = [], bool $allowExisting = false): void
 {
     $levels = [
-        'province' => ['Province / district', 'province_code'],
+        'province' => ['Province', 'province_code'],
         'municipality' => ['Municipality / city', 'municipality_code'],
         'barangay' => ['Barangay', 'barangay_code'],
     ];

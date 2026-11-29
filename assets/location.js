@@ -275,7 +275,7 @@
         (async () => {
             try {
                 const options = await getProvinces();
-                setOptions(province, options, 'Select province / district', province.dataset.selected || '');
+                setOptions(province, options, 'Select province', province.dataset.selected || '');
                 if (!province.value) {
                     status.textContent = 'Choose your province, municipality, and barangay.';
                     return;
