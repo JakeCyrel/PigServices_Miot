@@ -8,6 +8,23 @@ document.querySelectorAll('.password-toggle').forEach((toggle) => {
     });
 });
 
+document.querySelectorAll('[data-back-link]').forEach((link) => {
+    link.addEventListener('click', (event) => {
+        if (!document.referrer) {
+            return;
+        }
+
+        try {
+            if (new URL(document.referrer).origin === window.location.origin && window.history.length > 1) {
+                event.preventDefault();
+                window.history.back();
+            }
+        } catch (error) {
+            // Keep the link's in-site fallback when the referrer cannot be parsed.
+        }
+    });
+});
+
 document.addEventListener('click', (event) => {
     const button = event.target.closest('.reply-button');
     if (!button) {

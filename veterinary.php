@@ -14,12 +14,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $user['role'] === 'veterinarian' &&
     $location = trim((string) ($_POST['location'] ?? ''));
     $description = trim((string) ($_POST['description'] ?? ''));
     if ($name === '' || $specialty === '' || $location === '' || $description === '') {
-        $errors[] = 'Complete all veterinary service fields.';
+        $errors[] = 'Complete the service name, specialty, location, and description before publishing.';
     } else {
-        $statement = $pdo->prepare("INSERT INTO services (owner_id, service_type, pig_name, breed, age_months, location, description) VALUES (?, 'veterinary', ?, ?, 0, ?, ?)");
-        $statement->execute([$user['id'], $name, $specialty, $location, $description]);
-        flash('success', 'Your veterinary service is now available.');
-        redirect('veterinary.php');
+        try {
+            $statement = $pdo->prepare("INSERT INTO services (owner_id, service_type, pig_name, breed, age_months, location, description) VALUES (?, 'veterinary', ?, ?, 0, ?, ?)");
+            $statement->execute([$user['id'], $name, $specialty, $location, $description]);
+            flash('success', 'Your veterinary service is now available.');
+            redirect('veterinary.php');
+        } catch (PDOException $exception) {
+            error_log('Unable to publish a veterinary service: ' . $exception->getMessage());
+            $errors[] = 'We could not publish your service right now. Your information has not been published; please try again.';
+        }
     }
 }
 
