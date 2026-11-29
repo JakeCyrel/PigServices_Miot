@@ -1,6 +1,7 @@
 <?php
 
 require_once __DIR__ . '/auth.php';
+require_once __DIR__ . '/pig_images.php';
 
 $user = require_login();
 if ($user['role'] === 'admin') {
@@ -20,10 +21,27 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if (!in_array($serviceType, ['breeding', 'veterinary'], true) || $fields[0] === '' || $fields[1] === '' || $fields[2] < 0 || $fields[3] === '' || $fields[4] === '') {
             $errors[] = 'Complete all service fields with valid values.';
         } else {
-            $statement = $pdo->prepare('INSERT INTO services (owner_id, service_type, pig_name, breed, age_months, location, description) VALUES (?, ?, ?, ?, ?, ?, ?)');
-            $statement->execute([$user['id'], $serviceType, ...$fields]);
-            flash('success', 'Your ' . $serviceType . ' service is now listed.');
-            redirect('dashboard.php');
+            $imageFile = $_FILES['pig_image'] ?? [];
+            if ($serviceType !== 'breeding' && ($imageFile['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE) {
+                $errors[] = 'Pig photos can only be added to breeding listings.';
+            } else {
+                $imagePath = store_pig_image($imageFile, $errors);
+            }
+
+            if (!$errors) {
+                try {
+                    $statement = $pdo->prepare('INSERT INTO services (owner_id, service_type, pig_name, breed, age_months, location, description, image_path) VALUES (?, ?, ?, ?, ?, ?, ?, ?)');
+                    $statement->execute([$user['id'], $serviceType, ...$fields, $imagePath]);
+                    flash('success', 'Your ' . $serviceType . ' service is now listed.');
+                    redirect('dashboard.php');
+                } catch (PDOException $exception) {
+                    if ($imagePath !== null) {
+                        delete_pig_image($imagePath);
+                    }
+                    error_log('Unable to save a service listing: ' . $exception->getMessage());
+                    $errors[] = 'Your listing could not be saved. Please try again.';
+                }
+            }
         }
     } elseif ($action === 'request_service' && in_array($user['role'], ['male_owner', 'female_owner'], true)) {
         $serviceId = (int) ($_POST['service_id'] ?? 0);
@@ -120,7 +138,7 @@ try {
 <?php if ($flash): ?><div class="alert success" role="status"><?= e($flash['message']) ?></div><?php endif; ?><?php render_errors($errors); ?>
 <?php if ($user['role'] === 'admin'): ?><section class="admin-banner"><div><span class="eyebrow">Administration center</span><h2>Manage Pig Services activity</h2><p>Monitor accounts and service requests, and keep the marketplace trusted.</p></div><div class="admin-banner-mark">P</div></section><?php endif; ?>
 <div class="stats"><div class="stat"><small>Active listings</small><strong><?= count($services) ?></strong></div><div class="stat"><small><?= $user['role'] === 'admin' ? 'Registered users' : 'Your requests' ?></small><strong><?= $user['role'] === 'admin' ? $totalUsers : count($myRequests) ?></strong></div><div class="stat"><small>Location</small><strong>Bindoy</strong></div></div>
-<?php if ($user['role'] === 'male_owner'): ?><section class="panel form-panel"><span class="eyebrow">New listing</span><h2>Offer a service</h2><form class="form-grid" method="post"><input type="hidden" name="action" value="add_service"><label>Service category<select name="service_type"><option value="breeding">Breeding service</option></select></label><label>Service or pig name<input name="pig_name" required></label><label>Breed or specialty<input name="breed" placeholder="Example: Large White or Veterinary care" required></label><label>Age in months<input type="number" name="age_months" min="0" value="0" required></label><label>Location<input name="location" required></label><label class="wide">Description<textarea name="description" rows="3" required></textarea></label><button class="button primary" type="submit">Publish listing</button></form></section><?php endif; ?>
+<?php if ($user['role'] === 'male_owner'): ?><section class="panel form-panel"><span class="eyebrow">New listing</span><h2>Offer a service</h2><form class="form-grid" method="post" enctype="multipart/form-data"><input type="hidden" name="action" value="add_service"><label>Service category<select name="service_type"><option value="breeding">Breeding service</option></select></label><label>Service or pig name<input name="pig_name" required></label><label>Breed or specialty<input name="breed" placeholder="Example: Large White or Veterinary care" required></label><label>Age in months<input type="number" name="age_months" min="0" value="0" required></label><label>Location<input name="location" required></label><label class="wide">Pig photo (optional)<input type="file" name="pig_image" accept="image/jpeg,image/png,image/webp"><small>JPEG, PNG, or WebP; maximum 5 MB.</small></label><label class="wide">Description<textarea name="description" rows="3" required></textarea></label><button class="button primary" type="submit">Publish listing</button></form></section><?php endif; ?>
 <section>
     <div class="section-heading">
         <div><span class="eyebrow">Marketplace</span><h2>Available breeding services</h2></div>
@@ -128,6 +146,7 @@ try {
     <div class="service-grid">
         <?php foreach ($breedingServices as $service): ?>
             <article class="service-card">
+                <?php if (!empty($service['image_path'])): ?><img class="service-image" src="pig_image.php?id=<?= (int) $service['id'] ?>" alt="Pig listed by <?= e($service['owner_name']) ?>" loading="lazy"><?php endif; ?>
                 <div class="service-top">
                     <span class="tag"><?= e($service['breed']) ?></span>
                     <span class="tag">Available</span>

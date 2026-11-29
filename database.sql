@@ -19,6 +19,7 @@ CREATE TABLE services (
     age_months TINYINT UNSIGNED NOT NULL,
     location VARCHAR(160) NOT NULL,
     description TEXT NOT NULL,
+    image_path VARCHAR(255) NULL,
     is_active TINYINT(1) NOT NULL DEFAULT 1,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT fk_service_owner FOREIGN KEY (owner_id) REFERENCES users(id) ON DELETE CASCADE
