@@ -3,7 +3,7 @@
 require_once __DIR__ . '/auth.php';
 
 header('Content-Type: application/json; charset=utf-8');
-header('Cache-Control: public, max-age=60');
+header('Cache-Control: no-store, private');
 
 $locations = [];
 $addAccount = function (array $row) use (&$locations): void {

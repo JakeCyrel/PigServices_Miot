@@ -306,7 +306,15 @@
         if (!pickers.length) {
             return;
         }
+        const canKeepSavedLocation = (picker) => {
+            return picker.dataset.locationError
+                && picker.dataset.locationAllowExisting === 'true'
+                && picker.dataset.locationExisting === 'true';
+        };
         const incomplete = pickers.some((picker) => {
+            if (canKeepSavedLocation(picker)) {
+                return false;
+            }
             return picker.dataset.locationError
                 || !picker.querySelector('[data-location-level="province"]').value
                 || !picker.querySelector('[data-location-level="municipality"]').value
@@ -326,6 +334,10 @@
                     : 'Select a province, municipality, and barangay before submitting.';
                 status.querySelector('[data-location-level="province"]').focus();
             }
+        } else {
+            pickers.filter(canKeepSavedLocation).forEach((picker) => {
+                picker.querySelector('[data-location-status]').textContent = 'Location data is unavailable. Your saved location will be kept, and your profile changes can still be saved.';
+            });
         }
     });
 }());

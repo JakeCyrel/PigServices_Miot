@@ -44,7 +44,7 @@
                 grouped.set(key, {
                     ...location,
                     accounts: { ...location.accounts },
-                    areas: [`${location.barangay}, ${location.municipality}`]
+                    areas: [`${location.barangay}, ${location.municipality}, ${location.province}`]
                 });
                 return;
             }
@@ -53,7 +53,7 @@
                 group.accounts[role] += Number(location.accounts[role] || 0);
             });
             group.service_listings += Number(location.service_listings || 0);
-            const areaName = `${location.barangay}, ${location.municipality}`;
+            const areaName = `${location.barangay}, ${location.municipality}, ${location.province}`;
             if (!group.areas.includes(areaName)) {
                 group.areas.push(areaName);
             }

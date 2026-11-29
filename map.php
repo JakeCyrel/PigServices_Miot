@@ -33,7 +33,7 @@ require_once __DIR__ . '/auth.php';
     <section class="panel map-panel">
         <div id="community-map" role="application" aria-label="Map of approximate public Pig Services locations"></div>
         <p id="map-status" class="location-status" role="status" aria-live="polite">Loading public locations...</p>
-        <div class="map-attribution-note">Map tiles &copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap contributors</a>. Pins are approximate, based on barangay areas, and shown only for accounts that opted in. No names, contact details, exact addresses, or exact coordinates are published.</div>
+        <div class="map-attribution-note">Map tiles &copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap contributors</a>. Barangay reference data: <a href="https://github.com/faeldon/philippines-json-maps" target="_blank" rel="noopener noreferrer">philippines-json-maps</a> (MIT). Pins are approximate and shown only for accounts that opted in. No names, contact details, exact addresses, or exact coordinates are published.</div>
     </section>
 </main>
 <?php require __DIR__ . '/footer.php'; ?>

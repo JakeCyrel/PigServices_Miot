@@ -7,7 +7,7 @@ function e(?string $value): string
     return htmlspecialchars($value ?? '', ENT_QUOTES, 'UTF-8');
 }
 
-function render_location_picker(string $prefix, array $selected = []): void
+function render_location_picker(string $prefix, array $selected = [], bool $allowExisting = false): void
 {
     $levels = [
         'province' => ['Province / district', 'province_code'],
@@ -15,7 +15,7 @@ function render_location_picker(string $prefix, array $selected = []): void
         'barangay' => ['Barangay', 'barangay_code'],
     ];
     ?>
-    <div class="location-picker" data-location-picker data-location-prefix="<?= e($prefix) ?>">
+    <div class="location-picker" data-location-picker data-location-prefix="<?= e($prefix) ?>" data-location-existing="<?= !empty($selected['barangay_code']) ? 'true' : 'false' ?>" data-location-allow-existing="<?= $allowExisting ? 'true' : 'false' ?>">
         <p class="location-help">Choose your province, municipality, and barangay. The map uses an approximate area pin.</p>
         <div class="location-fields">
             <?php foreach ($levels as $level => [$label, $key]): ?>
@@ -78,6 +78,9 @@ function location_from_post(array $source, string $prefix): ?array
         $location['municipality_name'],
         $location['province_name'],
     ]);
+    if (mb_strlen($location['address']) > 255) {
+        return null;
+    }
 
     return $location;
 }

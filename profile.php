@@ -13,6 +13,24 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $email = trim((string) ($_POST['email'] ?? ''));
     $phone = trim((string) ($_POST['phone'] ?? ''));
     $accountLocation = location_from_post($_POST, 'account');
+    $postedLocationCodes = [
+        trim((string) ($_POST['account_province_code'] ?? '')),
+        trim((string) ($_POST['account_municipality_code'] ?? '')),
+        trim((string) ($_POST['account_barangay_code'] ?? '')),
+    ];
+    if (!$accountLocation && !array_filter($postedLocationCodes) && !empty($user['barangay_code'])) {
+        $accountLocation = [
+            'province_code' => (string) $user['province_code'],
+            'province_name' => (string) $user['province_name'],
+            'municipality_code' => (string) $user['municipality_code'],
+            'municipality_name' => (string) $user['municipality_name'],
+            'barangay_code' => (string) $user['barangay_code'],
+            'barangay_name' => (string) $user['barangay_name'],
+            'latitude' => round((float) $user['latitude'], 2),
+            'longitude' => round((float) $user['longitude'], 2),
+            'address' => (string) $user['address'],
+        ];
+    }
     $mapPublic = isset($_POST['map_public']) ? 1 : 0;
     $currentPassword = (string) ($_POST['current_password'] ?? '');
     $newPassword = (string) ($_POST['new_password'] ?? '');
@@ -130,8 +148,8 @@ foreach (['province_code', 'province_name', 'municipality_code', 'municipality_n
                 <label>Phone number<input name="phone" value="<?= e((string) ($_POST['phone'] ?? $user['phone'])) ?>" required autocomplete="tel"></label>
             </div>
             <div class="profile-divider"><span>Location</span><small>Shown as an area-only pin when you choose to share it.</small></div>
-            <?php render_location_picker('account', $accountLocationInput); ?>
-            <label class="map-consent"><input type="checkbox" name="map_public" value="1" <?= ($_SERVER['REQUEST_METHOD'] === 'POST' ? isset($_POST['map_public']) : !empty($user['map_public'])) ? 'checked' : '' ?>> Show an approximate pin for my barangay and related service listings on the public map. My name, contact details, and exact address will not be displayed.</label>
+            <?php render_location_picker('account', $accountLocationInput, true); ?>
+            <label class="map-consent"><input type="checkbox" name="map_public" value="1" <?= ($_SERVER['REQUEST_METHOD'] === 'POST' ? isset($_POST['map_public']) : !empty($user['map_public'])) ? 'checked' : '' ?>> Show an approximate pin for my barangay and related service listings with aggregated counts on the public map. My name, contact details, and exact address will not be displayed.</label>
             <div class="profile-divider"><span>Password</span><small>Enter your current password to set a new one.</small></div>
             <div class="profile-fields">
                 <label>Current password<div class="password-control"><input id="current-password" type="password" name="current_password" autocomplete="current-password"><button class="password-toggle" type="button" data-target="current-password" aria-label="Show password" title="Show password">&#128065;</button></div></label>

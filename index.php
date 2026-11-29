@@ -124,7 +124,7 @@ foreach (['province_code', 'province_name', 'municipality_code', 'municipality_n
                     </div>
                     <div class="form-section-label">Location</div>
                     <?php render_location_picker('account', $accountLocationInput); ?>
-                    <label class="map-consent"><input type="checkbox" name="map_public" value="1" <?= isset($_POST['map_public']) ? 'checked' : '' ?>> I agree to show an approximate pin for my barangay and related service listings on the public map. My name, contact details, and exact address will not be displayed.</label>
+                    <label class="map-consent"><input type="checkbox" name="map_public" value="1" <?= isset($_POST['map_public']) ? 'checked' : '' ?>> I agree to show an approximate pin for my barangay and related service listings with aggregated counts on the public map. My name, contact details, and exact address will not be displayed.</label>
                     <div class="form-section-label">Account access</div>
                     <div class="register-fields">
                         <label>Account type<select name="role"><option value="female_owner">Female pig owner</option><option value="male_owner">Male pig owner</option><option value="veterinarian">Veterinary service provider</option></select></label>
