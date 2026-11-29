@@ -229,6 +229,10 @@ textarea { resize: vertical; }
 .conversation-meta strong, .conversation-meta span { display: block; }
 .conversation-meta strong { margin-bottom: 5px; font: 600 1.15rem 'Space Grotesk', sans-serif; }
 .conversation-meta span, .conversation-meta time { color: var(--muted); font-size: .85rem; }
+.conversation-meta-side { display: grid; justify-items: end; gap: 6px; }
+.realtime-status { display: flex !important; align-items: center; gap: 6px; color: var(--muted); font-size: .75rem !important; }
+.realtime-status::before { width: 7px; height: 7px; border-radius: 50%; background: #d39a43; content: ''; }
+.realtime-status.is-connected::before { background: var(--green); }
 .message-list { display: flex; flex-direction: column; gap: 12px; min-height: 220px; max-height: 520px; overflow-y: auto; padding: 24px 4px; }
 .message-bubble { width: min(78%, 560px); padding: 13px 15px; border-radius: 14px 14px 14px 4px; background: #edf1e9; }
 .message-bubble.mine { align-self: flex-end; border-radius: 14px 14px 4px 14px; background: var(--green); color: var(--white); }
@@ -339,7 +343,7 @@ th { color: var(--muted); font-size: .72rem; letter-spacing: .08em; text-transfo
     .profile-actions .button { flex: 1; }
     .messages-page { padding-top: 30px; }
     .conversation-meta { display: block; }
-    .conversation-meta time { display: block; margin-top: 10px; }
+    .conversation-meta-side { justify-items: start; margin-top: 10px; }
     .thread-row { grid-template-columns: 38px 1fr auto; padding: 11px; }
     .thread-avatar { width: 38px; height: 38px; }
     .thread-meta .status { display: none; }

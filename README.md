@@ -47,3 +47,18 @@ Set these environment variables in the host's PHP/app settings to the database c
 If the host does not support environment variables, put its database values in `config.php` before uploading, and do not publish that file in a public source repository. The local XAMPP defaults remain in place when the variables are unset.
 
 Run `setup_admin.php` once on the hosted site and choose your administrator email and a strong password, then delete that file. Hosting providers' free plans and setup requirements vary; this project is ready for a compatible host, but it has not been uploaded or made public from this workspace.
+
+## Enable real-time conversation messages
+
+Real-time chat uses [Pusher Channels](https://pusher.com/channels/), a hosted WebSocket service. Messages are still saved in MySQL; Pusher delivers new-message events to the other participant's private conversation channel. Create a Channels app in the Pusher dashboard and choose a plan that fits its current free-tier limits.
+
+Set these variables in the **PHP app host's runtime environment** (not in source files or a public GitHub repository):
+
+- `PUSHER_APP_ID`
+- `PUSHER_APP_KEY`
+- `PUSHER_APP_SECRET`
+- `PUSHER_APP_CLUSTER`
+
+The app key and cluster are used by the browser; the app secret stays on the PHP server. The server requires PHP cURL enabled to publish events. After configuring the variables, restart the PHP app and open a conversation as both participants to test live delivery. If Pusher is unavailable or not configured, messages are still saved and can be seen after refreshing.
+
+GitHub is the source-code host, not the WebSocket server. GitHub Pages serves only the static `docs/` preview and cannot run this PHP app, MySQL, or the real-time authorization endpoint. Deploy the PHP files to a PHP/MySQL host that can make outbound HTTPS requests to Pusher. Provider quotas and free-plan terms can change; check the current [Pusher Channels pricing](https://pusher.com/channels/pricing/). Never put the Pusher secret in GitHub Pages files or commit it to the repository.

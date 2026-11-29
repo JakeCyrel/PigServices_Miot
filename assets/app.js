@@ -8,18 +8,25 @@ document.querySelectorAll('.password-toggle').forEach((toggle) => {
     });
 });
 
-document.querySelectorAll('.reply-button').forEach((button) => {
-    button.addEventListener('click', () => {
-        const composer = document.getElementById('message');
-        const context = document.getElementById('reply-context');
-        const author = button.dataset.replyAuthor;
-        const message = button.dataset.replyText;
-        context.textContent = `Replying to ${author}`;
-        context.hidden = false;
-        composer.value = `Replying to ${author}: "${message}"\n\n`;
-        composer.focus();
-        composer.setSelectionRange(composer.value.length, composer.value.length);
-    });
+document.addEventListener('click', (event) => {
+    const button = event.target.closest('.reply-button');
+    if (!button) {
+        return;
+    }
+
+    const composer = document.getElementById('message');
+    const context = document.getElementById('reply-context');
+    if (!composer || !context) {
+        return;
+    }
+
+    const author = button.dataset.replyAuthor;
+    const message = button.dataset.replyText;
+    context.textContent = `Replying to ${author}`;
+    context.hidden = false;
+    composer.value = `Replying to ${author}: "${message}"\n\n`;
+    composer.focus();
+    composer.setSelectionRange(composer.value.length, composer.value.length);
 });
 
 const authModal = document.getElementById('access');
