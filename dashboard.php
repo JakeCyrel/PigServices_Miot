@@ -65,12 +65,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $statement->execute([(int) ($_POST['request_id'] ?? 0), $user['id']]);
         flash($statement->rowCount() === 1 ? 'success' : 'error', $statement->rowCount() === 1 ? 'Service request cancelled.' : 'Only pending requests can be cancelled.');
         redirect('dashboard.php');
-    } elseif ($action === 'verify_user' && $user['role'] === 'admin') {
-        $statement = $pdo->prepare("UPDATE users SET is_verified = 1 WHERE id = ? AND role <> 'admin' AND is_verified = 0");
-        $statement->execute([(int) $_POST['user_id']]);
-        $approved = $statement->rowCount() === 1;
-        flash($approved ? 'success' : 'error', $approved ? 'Account approved.' : 'That account was already approved or could not be found.');
-        redirect('dashboard.php');
     } elseif ($action === 'update_request' && $user['role'] === 'admin') {
         $status = (string) ($_POST['status'] ?? 'Pending');
         if (in_array($status, ['Pending', 'Approved', 'Rejected', 'Completed', 'Cancelled'], true)) {
@@ -89,7 +83,6 @@ $veterinaryServices = array_values(array_filter($services, static fn (array $ser
 $myRequests = [];
 $incomingRequests = [];
 $relatedRequests = [];
-$pendingUsers = [];
 if (in_array($user['role'], ['male_owner', 'female_owner'], true)) {
     $statement = $pdo->prepare('SELECT requests.*, services.pig_name, services.breed, services.service_type, users.full_name AS owner_name FROM requests JOIN services ON services.id = requests.service_id JOIN users ON users.id = services.owner_id WHERE requests.female_owner_id = ? ORDER BY requests.created_at DESC');
     $statement->execute([$user['id']]);
@@ -104,7 +97,6 @@ if (in_array($user['role'], ['male_owner', 'veterinarian'], true)) {
     $statement->execute([$user['id']]);
     $incomingRequests = $statement->fetchAll();
 } elseif ($user['role'] === 'admin') {
-    $pendingUsers = $pdo->query("SELECT id, full_name, email, role, created_at FROM users WHERE is_verified = 0 ORDER BY created_at ASC")->fetchAll();
     $incomingRequests = $pdo->query('SELECT requests.*, services.pig_name, services.service_type, users.full_name AS female_name FROM requests JOIN services ON services.id = requests.service_id JOIN users ON users.id = requests.female_owner_id ORDER BY requests.created_at DESC')->fetchAll();
 }
 $totalUsers = 0;
@@ -126,10 +118,9 @@ try {
 <header class="shell topbar"><a class="brand" href="dashboard.php"><span class="brand-mark">P</span> Pig Services</a><nav class="nav"><span><?= e($user['full_name']) ?></span><a class="button light small" href="veterinary.php">Veterinary services</a><a class="button light small" href="messages.php">Messages<?php if ($unreadMessages): ?><span class="notification-count"><?= $unreadMessages ?></span><?php endif; ?></a><a class="button light small" href="profile.php">My profile</a><a class="button light small" href="logout.php">Sign out</a></nav></header>
 <main class="shell dashboard-page"><div class="page-heading"><div><span class="eyebrow">Pig Services dashboard</span><h1><?= $user['role'] === 'admin' ? 'Keep the marketplace moving.' : 'Good to see you, ' . e(strtok($user['full_name'], ' ')) . '.' ?></h1></div><span class="role-badge"><?= e(str_replace('_', ' ', $user['role'])) ?></span></div>
 <?php if ($flash): ?><div class="alert success"><?= e($flash['message']) ?></div><?php endif; ?><?php foreach ($errors as $error): ?><div class="alert error"><?= e($error) ?></div><?php endforeach; ?>
-<?php if ($user['role'] === 'admin'): ?><section class="admin-banner"><div><span class="eyebrow">Administration center</span><h2>Manage Pig Services activity</h2><p>Review new accounts, monitor service requests, and keep the marketplace trusted.</p></div><div class="admin-banner-mark">P</div></section><?php endif; ?>
-<div class="stats"><div class="stat"><small>Active listings</small><strong><?= count($services) ?></strong></div><div class="stat"><small><?= $user['role'] === 'admin' ? 'Awaiting approval' : 'Your requests' ?></small><strong><?= $user['role'] === 'admin' ? count($pendingUsers) : count($myRequests) ?></strong></div><div class="stat"><small>Location</small><strong>Bindoy</strong></div></div>
+<?php if ($user['role'] === 'admin'): ?><section class="admin-banner"><div><span class="eyebrow">Administration center</span><h2>Manage Pig Services activity</h2><p>Monitor accounts and service requests, and keep the marketplace trusted.</p></div><div class="admin-banner-mark">P</div></section><?php endif; ?>
+<div class="stats"><div class="stat"><small>Active listings</small><strong><?= count($services) ?></strong></div><div class="stat"><small><?= $user['role'] === 'admin' ? 'Registered users' : 'Your requests' ?></small><strong><?= $user['role'] === 'admin' ? $totalUsers : count($myRequests) ?></strong></div><div class="stat"><small>Location</small><strong>Bindoy</strong></div></div>
 <?php if ($user['role'] === 'male_owner'): ?><section class="panel form-panel"><span class="eyebrow">New listing</span><h2>Offer a service</h2><form class="form-grid" method="post"><input type="hidden" name="action" value="add_service"><label>Service category<select name="service_type"><option value="breeding">Breeding service</option></select></label><label>Service or pig name<input name="pig_name" required></label><label>Breed or specialty<input name="breed" placeholder="Example: Large White or Veterinary care" required></label><label>Age in months<input type="number" name="age_months" min="0" value="0" required></label><label>Location<input name="location" required></label><label class="wide">Description<textarea name="description" rows="3" required></textarea></label><button class="button primary" type="submit">Publish listing</button></form></section><?php endif; ?>
-<?php if ($user['role'] === 'admin'): ?><section class="panel"><span class="eyebrow">Review queue</span><h2>Accounts awaiting approval</h2><?php if ($pendingUsers): ?><div class="table-wrap"><table><tr><th>Name</th><th>Email</th><th>Type</th><th></th></tr><?php foreach ($pendingUsers as $pending): ?><tr><td><?= e($pending['full_name']) ?></td><td><?= e($pending['email']) ?></td><td><?= e(str_replace('_', ' ', $pending['role'])) ?></td><td><form method="post"><input type="hidden" name="action" value="verify_user"><input type="hidden" name="user_id" value="<?= (int) $pending['id'] ?>"><button class="button primary small">Approve</button></form></td></tr><?php endforeach; ?></table></div><?php else: ?><p class="empty-state">All registered accounts are approved. New registrations will appear here for review.</p><?php endif; ?></section><?php endif; ?>
 <section>
     <div class="section-heading">
         <div><span class="eyebrow">Marketplace</span><h2>Available breeding services</h2></div>
