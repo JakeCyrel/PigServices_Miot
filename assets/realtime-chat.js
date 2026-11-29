@@ -69,26 +69,33 @@ if (realtimeChat && window.Pusher) {
         }
     };
 
-    const syncMessages = () => {
+    const syncMessages = async () => {
         const messageIds = Array.from(messageList.querySelectorAll('[data-message-id]'))
             .map((item) => Number(item.dataset.messageId));
-        const afterId = messageIds.length ? Math.max(...messageIds) : 0;
+        const afterId = messageIds.reduce((latest, messageId) => Math.max(latest, messageId), 0);
         const updatesUrl = new URL(realtimeChat.dataset.updatesUrl, window.location.href);
         updatesUrl.searchParams.set('updates', '1');
         updatesUrl.searchParams.set('after_id', String(afterId));
 
-        fetch(updatesUrl, { credentials: 'same-origin', headers: { Accept: 'application/json' } })
-            .then((response) => {
-                if (!response.ok) {
-                    throw new Error(`Message sync failed (${response.status}).`);
-                }
-                return response.json();
-            })
-            .then((result) => {
-                result.messages.forEach(addMessage);
+        try {
+            const response = await fetch(updatesUrl, {
+                credentials: 'same-origin',
+                headers: { Accept: 'application/json' },
+            });
+            if (!response.ok) {
+                throw new Error(`Message sync failed (${response.status}).`);
+            }
+
+            const result = await response.json();
+            result.messages.forEach(addMessage);
+            if (result.messages.length === 100) {
+                await syncMessages();
+            } else {
                 messageList.scrollTop = messageList.scrollHeight;
-            })
-            .catch((error) => console.error('Unable to sync recent messages.', error));
+            }
+        } catch (error) {
+            console.error('Unable to sync recent messages.', error);
+        }
     };
 
     pusher.connection.bind('state_change', ({ current }) => {
@@ -107,4 +114,6 @@ if (realtimeChat && window.Pusher) {
         status.textContent = 'Live chat unavailable';
         status.classList.remove('is-connected');
     });
+} else if (realtimeChat) {
+    document.getElementById('realtime-status').textContent = 'Live chat unavailable';
 }
