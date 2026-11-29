@@ -131,7 +131,7 @@ foreach (['province_code', 'province_name', 'municipality_code', 'municipality_n
             </div>
             <div class="profile-divider"><span>Location</span><small>Shown as an area-only pin when you choose to share it.</small></div>
             <?php render_location_picker('account', $accountLocationInput); ?>
-            <label class="map-consent"><input type="checkbox" name="map_public" value="1" <?= (int) ($_POST['map_public'] ?? $user['map_public'] ?? 0) === 1 ? 'checked' : '' ?>> Show an approximate pin for my barangay and related service listings on the public map. My name, contact details, and exact address will not be displayed.</label>
+            <label class="map-consent"><input type="checkbox" name="map_public" value="1" <?= ($_SERVER['REQUEST_METHOD'] === 'POST' ? isset($_POST['map_public']) : !empty($user['map_public'])) ? 'checked' : '' ?>> Show an approximate pin for my barangay and related service listings on the public map. My name, contact details, and exact address will not be displayed.</label>
             <div class="profile-divider"><span>Password</span><small>Enter your current password to set a new one.</small></div>
             <div class="profile-fields">
                 <label>Current password<div class="password-control"><input id="current-password" type="password" name="current_password" autocomplete="current-password"><button class="password-toggle" type="button" data-target="current-password" aria-label="Show password" title="Show password">&#128065;</button></div></label>

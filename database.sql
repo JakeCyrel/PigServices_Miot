@@ -16,7 +16,8 @@ CREATE TABLE users (
     password_hash VARCHAR(255) NOT NULL,
     role ENUM('admin', 'male_owner', 'female_owner', 'veterinarian') NOT NULL,
     is_verified TINYINT(1) NOT NULL DEFAULT 0,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    INDEX idx_users_public_location (map_public, barangay_code)
 ) ENGINE=InnoDB;
 
 CREATE TABLE services (
@@ -39,8 +40,8 @@ CREATE TABLE services (
     image_path VARCHAR(255) NULL,
     is_active TINYINT(1) NOT NULL DEFAULT 1,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    CONSTRAINT fk_service_owner FOREIGN KEY (owner_id) REFERENCES users(id) ON DELETE CASCADE
-    ,INDEX idx_services_public_location (barangay_code, is_active)
+    CONSTRAINT fk_service_owner FOREIGN KEY (owner_id) REFERENCES users(id) ON DELETE CASCADE,
+    INDEX idx_services_public_location (barangay_code, is_active)
 ) ENGINE=InnoDB;
 
 CREATE TABLE requests (

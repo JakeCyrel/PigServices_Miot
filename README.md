@@ -13,7 +13,11 @@ Responsive PHP/MySQL starter system for connecting male and female pig owners in
 
 The demo listing is included for testing. New accounts are available immediately after registration. Administrators can view the registered user directory from their dashboard.
 
-For an existing database, run `migrations/2026_11_29_add_service_image.sql` once in phpMyAdmin before using the pig photo upload. Ensure the PHP/Apache process can write to `storage/pigs/`, and allow uploads up to 5 MB in PHP settings. Uploaded images are limited to JPEG, PNG, and WebP; they are served only to signed-in users for active breeding listings.
+For an existing database, run `migrations/2026_11_29_add_service_image.sql` and `migrations/2026_11_29_add_geographic_locations.sql` once each in phpMyAdmin. Existing accounts default to private map visibility; users can select a validated location and opt in from **My profile**. Existing services keep working, but only services created with the new location form have map coordinates.
+
+The province, municipality, and barangay selectors load free PSGC-based GeoJSON from [faeldon/philippines-json-maps](https://github.com/faeldon/philippines-json-maps). Barangay geometry supplies the approximate map pin; no geocoding API key is needed. The public map uses [Leaflet](https://leafletjs.com/) and [OpenStreetMap tiles](https://www.openstreetmap.org/copyright), with required attribution. Location selection and public map access need an internet connection. Map sharing is opt-in; coordinates are rounded and nearby pins are combined. Names, phone numbers, exact addresses, and exact coordinates are not sent by the map-data endpoint.
+
+Ensure the PHP/Apache process can write to `storage/pigs/`, and allow uploads up to 5 MB in PHP settings. Uploaded images are limited to JPEG, PNG, and WebP; they are served only to signed-in users for active breeding listings.
 
 ## Publish a visual preview with GitHub Pages
 
