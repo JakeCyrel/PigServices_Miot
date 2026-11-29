@@ -3,7 +3,8 @@
 
     const mapElement = document.getElementById('community-map');
     const status = document.getElementById('map-status');
-    if (!mapElement || !status) {
+    const retryButton = document.getElementById('map-retry');
+    if (!mapElement || !status || !retryButton) {
         return;
     }
     if (typeof L === 'undefined') {
@@ -12,6 +13,7 @@
     }
 
     const map = L.map(mapElement).setView([12.8797, 121.774], 6);
+    const markerLayer = L.layerGroup().addTo(map);
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
         maxZoom: 19,
         attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
@@ -61,22 +63,24 @@
         return Array.from(grouped.values());
     }
 
-    fetch('map_data.php', { headers: { Accept: 'application/json' } })
-        .then((response) => {
+    async function loadLocations() {
+        retryButton.hidden = true;
+        status.textContent = 'Loading public locations...';
+        try {
+            const response = await fetch('map_data.php', { headers: { Accept: 'application/json' } });
             if (!response.ok) {
                 throw new Error(`Public map data request failed (${response.status}).`);
             }
-            return response.json();
-        })
-        .then((data) => {
+            const data = await response.json();
             if (!data || !Array.isArray(data.locations)) {
                 throw new Error('Public map data has an unexpected format.');
             }
             const locations = combineNearbyLocations(data.locations);
+            markerLayer.clearLayers();
             locations.forEach((location) => {
                 const marker = L.marker([Number(location.latitude), Number(location.longitude)]);
                 marker.bindPopup(makePopup(location));
-                marker.addTo(map);
+                marker.addTo(markerLayer);
             });
             if (locations.length) {
                 const bounds = L.latLngBounds(locations.map((location) => [Number(location.latitude), Number(location.longitude)]));
@@ -85,9 +89,13 @@
             } else {
                 status.textContent = 'No participating public areas are available yet. Users can opt in from their profile.';
             }
-        })
-        .catch((error) => {
+        } catch (error) {
             console.error('Unable to load public map locations:', error);
             status.textContent = 'Public locations could not be loaded. Check your connection and try again.';
-        });
+            retryButton.hidden = false;
+        }
+    }
+
+    retryButton.addEventListener('click', loadLocations);
+    loadLocations();
 }());

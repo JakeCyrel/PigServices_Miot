@@ -163,6 +163,8 @@
         const latitude = picker.querySelector('[data-location-coordinate="latitude"]');
         const longitude = picker.querySelector('[data-location-coordinate="longitude"]');
         let barangayFeatures = new Map();
+        let provinceRequest = 0;
+        let municipalityRequest = 0;
 
         const reportError = (error) => {
             picker.dataset.locationError = 'true';
@@ -193,6 +195,7 @@
         resetMunicipality();
 
         province.addEventListener('change', async () => {
+            const requestId = ++provinceRequest;
             const selected = province.options[province.selectedIndex];
             hiddenName('province').value = selected && selected.value ? selected.textContent : '';
             resetMunicipality();
@@ -202,19 +205,26 @@
             }
             status.textContent = 'Loading municipalities and cities...';
             try {
-                const url = `${GEOJSON_ROOT}/provdists/lowres/municities-provdist-${String(Number(province.value))}.0.001.json`;
+                const provinceCode = province.value;
+                const url = `${GEOJSON_ROOT}/provdists/lowres/municities-provdist-${String(Number(provinceCode))}.0.001.json`;
                 const collection = await fetchCollection(url);
+                if (requestId !== provinceRequest || province.value !== provinceCode) {
+                    return;
+                }
                 const options = uniqueOptions(collection.features.filter((feature) => {
                     return feature.properties && feature.properties.geo_level === 'Mun';
                 }), 'adm3_psgc', 'adm3_en');
                 setOptions(municipality, options, 'Select municipality / city', '');
                 status.textContent = 'Choose your municipality or city.';
             } catch (error) {
-                reportError(error);
+                if (requestId === provinceRequest) {
+                    reportError(error);
+                }
             }
         });
 
         municipality.addEventListener('change', async () => {
+            const requestId = ++municipalityRequest;
             const selected = municipality.options[municipality.selectedIndex];
             hiddenName('municipality').value = selected && selected.value ? selected.textContent : '';
             resetBarangay();
@@ -224,8 +234,12 @@
             }
             status.textContent = 'Loading barangays...';
             try {
-                const url = `${GEOJSON_ROOT}/municities/lowres/bgysubmuns-municity-${String(Number(municipality.value))}.0.001.json`;
+                const municipalityCode = municipality.value;
+                const url = `${GEOJSON_ROOT}/municities/lowres/bgysubmuns-municity-${String(Number(municipalityCode))}.0.001.json`;
                 const collection = await fetchCollection(url);
+                if (requestId !== municipalityRequest || municipality.value !== municipalityCode) {
+                    return;
+                }
                 const features = collection.features.filter((feature) => {
                     return feature.properties && feature.properties.geo_level === 'Bgy';
                 });
@@ -234,7 +248,9 @@
                 setOptions(barangay, options, 'Select barangay', '');
                 status.textContent = 'Choose your barangay to finish.';
             } catch (error) {
-                reportError(error);
+                if (requestId === municipalityRequest) {
+                    reportError(error);
+                }
             }
         });
 
