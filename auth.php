@@ -7,6 +7,19 @@ function e(?string $value): string
     return htmlspecialchars($value ?? '', ENT_QUOTES, 'UTF-8');
 }
 
+function render_errors(array $errors, string $heading = 'Please review the following'): void
+{
+    if (!$errors) {
+        return;
+    }
+
+    echo '<div class="alert error" role="alert"><strong class="alert-heading">' . e($heading) . '</strong><ul class="alert-list">';
+    foreach ($errors as $error) {
+        echo '<li>' . e((string) $error) . '</li>';
+    }
+    echo '</ul></div>';
+}
+
 function redirect(string $path): never
 {
     header('Location: ' . $path);

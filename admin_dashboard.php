@@ -31,8 +31,8 @@ $totalUsers = (int) $pdo->query("SELECT COUNT(*) FROM users WHERE role <> 'admin
         <div><span class="eyebrow">Administration center</span><h1>User management dashboard.</h1><p class="hero-copy">View registered accounts and keep user information organized.</p></div>
         <span class="role-badge">Administrator</span>
     </div>
-    <?php if ($flash): ?><div class="alert <?= e($flash['type']) ?>"><?= e($flash['message']) ?></div><?php endif; ?>
-    <?php foreach ($errors as $error): ?><div class="alert error"><?= e($error) ?></div><?php endforeach; ?>
+    <?php if ($flash): ?><div class="alert <?= e($flash['type']) ?>" role="<?= $flash['type'] === 'error' ? 'alert' : 'status' ?>"><?= e($flash['message']) ?></div><?php endif; ?>
+    <?php render_errors($errors); ?>
     <div class="stats">
         <div class="stat"><small>Registered users</small><strong><?= $totalUsers ?></strong></div>
         <div class="stat"><small>Account access</small><strong>Immediate</strong></div>
