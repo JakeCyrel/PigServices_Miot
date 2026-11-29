@@ -15,6 +15,7 @@ $footerUser = current_user();
             <a href="site_page.php?page=about">About Us</a>
             <a href="site_page.php?page=services">Our Services</a>
             <a href="site_page.php?page=how-it-works">How It Works</a>
+            <a href="map.php">Community map</a>
         </div>
         <div class="footer-column">
             <h3>Our Services</h3>

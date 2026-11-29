@@ -7,6 +7,81 @@ function e(?string $value): string
     return htmlspecialchars($value ?? '', ENT_QUOTES, 'UTF-8');
 }
 
+function render_location_picker(string $prefix, array $selected = []): void
+{
+    $levels = [
+        'province' => ['Province / district', 'province_code'],
+        'municipality' => ['Municipality / city', 'municipality_code'],
+        'barangay' => ['Barangay', 'barangay_code'],
+    ];
+    ?>
+    <div class="location-picker" data-location-picker data-location-prefix="<?= e($prefix) ?>">
+        <p class="location-help">Choose your province, municipality, and barangay. The map uses an approximate area pin.</p>
+        <div class="location-fields">
+            <?php foreach ($levels as $level => [$label, $key]): ?>
+                <label><?= e($label) ?>
+                    <select name="<?= e($prefix . '_' . $key) ?>" data-location-level="<?= e($level) ?>" data-selected="<?= e((string) ($selected[$key] ?? '')) ?>" required>
+                        <option value="">Loading locations...</option>
+                    </select>
+                </label>
+            <?php endforeach; ?>
+        </div>
+        <?php foreach (['province', 'municipality', 'barangay'] as $level): ?>
+            <input type="hidden" name="<?= e($prefix . '_' . $level . '_name') ?>" data-location-name="<?= e($level) ?>" value="<?= e((string) ($selected[$level . '_name'] ?? '')) ?>">
+        <?php endforeach; ?>
+        <input type="hidden" name="<?= e($prefix . '_latitude') ?>" data-location-coordinate="latitude" value="<?= e((string) ($selected['latitude'] ?? '')) ?>">
+        <input type="hidden" name="<?= e($prefix . '_longitude') ?>" data-location-coordinate="longitude" value="<?= e((string) ($selected['longitude'] ?? '')) ?>">
+        <p class="location-status" data-location-status role="status" aria-live="polite">Loading the official location list…</p>
+    </div>
+    <?php
+}
+
+function location_from_post(array $source, string $prefix): ?array
+{
+    $location = [];
+    foreach (['province', 'municipality', 'barangay'] as $level) {
+        $code = trim((string) ($source[$prefix . '_' . $level . '_code'] ?? ''));
+        $name = trim((string) ($source[$prefix . '_' . $level . '_name'] ?? ''));
+        if (!preg_match('/^\d{8,10}$/', $code) || $name === '' || mb_strlen($name) > 100) {
+            return null;
+        }
+        $location[$level . '_code'] = $code;
+        $location[$level . '_name'] = $name;
+    }
+
+    $provinceCode = str_pad($location['province_code'], 10, '0', STR_PAD_LEFT);
+    $municipalityCode = str_pad($location['municipality_code'], 10, '0', STR_PAD_LEFT);
+    $barangayCode = str_pad($location['barangay_code'], 10, '0', STR_PAD_LEFT);
+    if (substr($provinceCode, 0, 6) !== substr($municipalityCode, 0, 6)
+        || substr($municipalityCode, 0, 7) !== substr($barangayCode, 0, 7)
+        || substr($municipalityCode, 6, 3) === '000'
+        || substr($barangayCode, 7, 3) === '000') {
+        return null;
+    }
+
+    $latitude = $source[$prefix . '_latitude'] ?? null;
+    $longitude = $source[$prefix . '_longitude'] ?? null;
+    if (!is_numeric($latitude) || !is_numeric($longitude)) {
+        return null;
+    }
+
+    $latitude = (float) $latitude;
+    $longitude = (float) $longitude;
+    if ($latitude < 4 || $latitude > 22 || $longitude < 115 || $longitude > 128) {
+        return null;
+    }
+
+    $location['latitude'] = round($latitude, 2);
+    $location['longitude'] = round($longitude, 2);
+    $location['address'] = implode(', ', [
+        $location['barangay_name'],
+        $location['municipality_name'],
+        $location['province_name'],
+    ]);
+
+    return $location;
+}
+
 function render_errors(array $errors, string $heading = 'Please review the following'): void
 {
     if (!$errors) {

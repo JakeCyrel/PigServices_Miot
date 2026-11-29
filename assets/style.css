@@ -218,6 +218,22 @@ textarea { resize: vertical; }
 .profile-divider span { color: var(--green-dark); font-size: .85rem; font-weight: 700; }
 .profile-divider small { color: var(--muted); }
 .profile-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px; }
+.location-picker { grid-column: 1 / -1; margin: 8px 0; }
+.location-help { margin: 0 0 8px; color: var(--muted); font-size: .85rem; }
+.location-fields { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0 14px; }
+.location-fields label { margin: 8px 0; }
+.location-fields select:disabled { background: #f1f3f0; color: #707770; cursor: wait; }
+.location-status { margin: 5px 0 10px; color: var(--muted); font-size: .82rem; }
+.map-consent { display: flex; align-items: flex-start; gap: 10px; margin: 16px 0; color: var(--muted); font-size: .84rem; font-weight: 600; line-height: 1.5; }
+.map-consent input { width: 18px; height: 18px; flex: 0 0 auto; margin: 2px 0 0; accent-color: var(--green); }
+.map-page { padding: 48px 0 70px; }
+.map-panel { padding: 14px; }
+#community-map { width: 100%; min-height: 440px; height: min(68vh, 700px); border-radius: 8px; background: #edf3eb; }
+.map-panel .location-status { padding: 4px 4px 0; }
+.map-attribution-note { padding: 10px 4px 2px; border-top: 1px solid var(--line); color: var(--muted); font-size: .78rem; line-height: 1.5; }
+.map-attribution-note a { color: var(--green); text-decoration: underline; }
+.leaflet-popup-content p { margin: 6px 0; }
+.leaflet-popup-content small { color: var(--muted); }
 .messages-page { padding: 48px 0 70px; }
 .veterinary-list { margin-top: 30px; }
 .conversation-card { width: min(100%, 820px); margin: 0 auto; }
@@ -349,6 +365,8 @@ th { color: var(--muted); font-size: .72rem; letter-spacing: .08em; text-transfo
     .profile-page { padding-top: 30px; }
     .profile-heading { align-items: flex-start; }
     .profile-fields { grid-template-columns: 1fr; }
+    .location-fields { grid-template-columns: 1fr; }
+    #community-map { min-height: 360px; height: 58vh; }
     .profile-actions { justify-content: stretch; }
     .profile-actions .button { flex: 1; }
     .messages-page { padding-top: 30px; }

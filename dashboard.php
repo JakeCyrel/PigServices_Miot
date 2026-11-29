@@ -17,21 +17,44 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     if ($action === 'add_service' && $user['role'] === 'male_owner') {
         $serviceType = (string) ($_POST['service_type'] ?? 'breeding');
-        $fields = [trim((string) ($_POST['pig_name'] ?? '')), trim((string) ($_POST['breed'] ?? '')), (int) ($_POST['age_months'] ?? 0), trim((string) ($_POST['location'] ?? '')), trim((string) ($_POST['description'] ?? ''))];
-        if (!in_array($serviceType, ['breeding', 'veterinary'], true) || $fields[0] === '' || $fields[1] === '' || $fields[2] < 0 || $fields[3] === '' || $fields[4] === '') {
+        $fields = [trim((string) ($_POST['pig_name'] ?? '')), trim((string) ($_POST['breed'] ?? '')), (int) ($_POST['age_months'] ?? 0), trim((string) ($_POST['description'] ?? ''))];
+        $serviceLocation = location_from_post($_POST, 'service');
+        if (!$serviceLocation) {
+            $errors[] = 'Choose a valid province, municipality, and barangay for this listing.';
+        }
+        if (!in_array($serviceType, ['breeding', 'veterinary'], true) || $fields[0] === '' || $fields[1] === '' || $fields[2] < 0 || $fields[3] === '') {
             $errors[] = 'Complete all service fields with valid values.';
         } else {
-            $imageFile = $_FILES['pig_image'] ?? [];
-            if ($serviceType !== 'breeding' && ($imageFile['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE) {
-                $errors[] = 'Pig photos can only be added to breeding listings.';
-            } else {
-                $imagePath = store_pig_image($imageFile, $errors);
+            if (!$errors) {
+                $imageFile = $_FILES['pig_image'] ?? [];
+                if ($serviceType !== 'breeding' && ($imageFile['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE) {
+                    $errors[] = 'Pig photos can only be added to breeding listings.';
+                } else {
+                    $imagePath = store_pig_image($imageFile, $errors);
+                }
             }
 
             if (!$errors) {
                 try {
-                    $statement = $pdo->prepare('INSERT INTO services (owner_id, service_type, pig_name, breed, age_months, location, description, image_path) VALUES (?, ?, ?, ?, ?, ?, ?, ?)');
-                    $statement->execute([$user['id'], $serviceType, ...$fields, $imagePath]);
+                    $statement = $pdo->prepare('INSERT INTO services (owner_id, service_type, pig_name, breed, age_months, location, province_code, province_name, municipality_code, municipality_name, barangay_code, barangay_name, latitude, longitude, description, image_path) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)');
+                    $statement->execute([
+                        $user['id'],
+                        $serviceType,
+                        $fields[0],
+                        $fields[1],
+                        $fields[2],
+                        $serviceLocation['address'],
+                        $serviceLocation['province_code'],
+                        $serviceLocation['province_name'],
+                        $serviceLocation['municipality_code'],
+                        $serviceLocation['municipality_name'],
+                        $serviceLocation['barangay_code'],
+                        $serviceLocation['barangay_name'],
+                        $serviceLocation['latitude'],
+                        $serviceLocation['longitude'],
+                        $fields[3],
+                        $imagePath,
+                    ]);
                     flash('success', 'Your ' . $serviceType . ' service is now listed.');
                     redirect('dashboard.php');
                 } catch (PDOException $exception) {
@@ -138,7 +161,7 @@ try {
 <?php if ($flash): ?><div class="alert <?= e($flash['type']) ?>" role="<?= $flash['type'] === 'error' ? 'alert' : 'status' ?>"><?= e($flash['message']) ?></div><?php endif; ?><?php render_errors($errors); ?>
 <?php if ($user['role'] === 'admin'): ?><section class="admin-banner"><div><span class="eyebrow">Administration center</span><h2>Manage Pig Services activity</h2><p>Monitor accounts and service requests, and keep the marketplace trusted.</p></div><div class="admin-banner-mark">P</div></section><?php endif; ?>
 <div class="stats"><div class="stat"><small>Active listings</small><strong><?= count($services) ?></strong></div><div class="stat"><small><?= $user['role'] === 'admin' ? 'Registered users' : 'Your requests' ?></small><strong><?= $user['role'] === 'admin' ? $totalUsers : count($myRequests) ?></strong></div><div class="stat"><small>Location</small><strong>Bindoy</strong></div></div>
-<?php if ($user['role'] === 'male_owner'): ?><section class="panel form-panel"><span class="eyebrow">New listing</span><h2>Offer a service</h2><form class="form-grid" method="post" enctype="multipart/form-data"><input type="hidden" name="action" value="add_service"><label>Service category<select name="service_type"><option value="breeding">Breeding service</option></select></label><label>Service or pig name<input name="pig_name" required></label><label>Breed or specialty<input name="breed" placeholder="Example: Large White or Veterinary care" required></label><label>Age in months<input type="number" name="age_months" min="0" value="0" required></label><label>Location<input name="location" required></label><label class="wide">Pig photo (optional)<input type="file" name="pig_image" accept="image/jpeg,image/png,image/webp"><small>JPEG, PNG, or WebP; maximum 5 MB.</small></label><label class="wide">Description<textarea name="description" rows="3" required></textarea></label><button class="button primary" type="submit">Publish listing</button></form></section><?php endif; ?>
+<?php if ($user['role'] === 'male_owner'): ?><section class="panel form-panel"><span class="eyebrow">New listing</span><h2>Offer a service</h2><form class="form-grid" method="post" enctype="multipart/form-data"><input type="hidden" name="action" value="add_service"><label>Service category<select name="service_type"><option value="breeding">Breeding service</option></select></label><label>Service or pig name<input name="pig_name" value="<?= e((string) ($_POST['pig_name'] ?? '')) ?>" required></label><label>Breed or specialty<input name="breed" value="<?= e((string) ($_POST['breed'] ?? '')) ?>" placeholder="Example: Large White or Veterinary care" required></label><label>Age in months<input type="number" name="age_months" min="0" value="<?= e((string) ($_POST['age_months'] ?? '0')) ?>" required></label><?php render_location_picker('service', ['province_code' => (string) ($_POST['service_province_code'] ?? $user['province_code'] ?? ''), 'province_name' => (string) ($_POST['service_province_name'] ?? $user['province_name'] ?? ''), 'municipality_code' => (string) ($_POST['service_municipality_code'] ?? $user['municipality_code'] ?? ''), 'municipality_name' => (string) ($_POST['service_municipality_name'] ?? $user['municipality_name'] ?? ''), 'barangay_code' => (string) ($_POST['service_barangay_code'] ?? $user['barangay_code'] ?? ''), 'barangay_name' => (string) ($_POST['service_barangay_name'] ?? $user['barangay_name'] ?? ''), 'latitude' => (string) ($_POST['service_latitude'] ?? $user['latitude'] ?? ''), 'longitude' => (string) ($_POST['service_longitude'] ?? $user['longitude'] ?? '')]); ?><label class="wide">Pig photo (optional)<input type="file" name="pig_image" accept="image/jpeg,image/png,image/webp"><small>JPEG, PNG, or WebP; maximum 5 MB.</small></label><label class="wide">Description<textarea name="description" rows="3" required><?= e((string) ($_POST['description'] ?? '')) ?></textarea></label><button class="button primary" type="submit">Publish listing</button></form></section><?php endif; ?>
 <section>
     <div class="section-heading">
         <div><span class="eyebrow">Marketplace</span><h2>Available breeding services</h2></div>
@@ -278,4 +301,4 @@ try {
     <?php endif; ?>
 </section>
 
-</main><?php require __DIR__ . '/footer.php'; ?></body></html>
+</main><?php require __DIR__ . '/footer.php'; ?><script src="assets/location.js"></script></body></html>

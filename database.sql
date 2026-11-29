@@ -4,6 +4,15 @@ CREATE TABLE users (
     email VARCHAR(160) NOT NULL UNIQUE,
     phone VARCHAR(30) NOT NULL,
     address VARCHAR(255) NOT NULL,
+    province_code VARCHAR(10) NULL,
+    province_name VARCHAR(100) NULL,
+    municipality_code VARCHAR(10) NULL,
+    municipality_name VARCHAR(100) NULL,
+    barangay_code VARCHAR(10) NULL,
+    barangay_name VARCHAR(100) NULL,
+    latitude DECIMAL(9, 6) NULL,
+    longitude DECIMAL(9, 6) NULL,
+    map_public TINYINT(1) NOT NULL DEFAULT 0,
     password_hash VARCHAR(255) NOT NULL,
     role ENUM('admin', 'male_owner', 'female_owner', 'veterinarian') NOT NULL,
     is_verified TINYINT(1) NOT NULL DEFAULT 0,
@@ -18,11 +27,20 @@ CREATE TABLE services (
     breed VARCHAR(100) NOT NULL,
     age_months TINYINT UNSIGNED NOT NULL,
     location VARCHAR(160) NOT NULL,
+    province_code VARCHAR(10) NULL,
+    province_name VARCHAR(100) NULL,
+    municipality_code VARCHAR(10) NULL,
+    municipality_name VARCHAR(100) NULL,
+    barangay_code VARCHAR(10) NULL,
+    barangay_name VARCHAR(100) NULL,
+    latitude DECIMAL(9, 6) NULL,
+    longitude DECIMAL(9, 6) NULL,
     description TEXT NOT NULL,
     image_path VARCHAR(255) NULL,
     is_active TINYINT(1) NOT NULL DEFAULT 1,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT fk_service_owner FOREIGN KEY (owner_id) REFERENCES users(id) ON DELETE CASCADE
+    ,INDEX idx_services_public_location (barangay_code, is_active)
 ) ENGINE=InnoDB;
 
 CREATE TABLE requests (

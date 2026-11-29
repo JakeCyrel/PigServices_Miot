@@ -12,12 +12,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $fullName = trim((string) ($_POST['full_name'] ?? ''));
     $email = trim((string) ($_POST['email'] ?? ''));
     $phone = trim((string) ($_POST['phone'] ?? ''));
-    $address = trim((string) ($_POST['address'] ?? ''));
+    $accountLocation = location_from_post($_POST, 'account');
+    $mapPublic = isset($_POST['map_public']) ? 1 : 0;
     $currentPassword = (string) ($_POST['current_password'] ?? '');
     $newPassword = (string) ($_POST['new_password'] ?? '');
 
-    if ($fullName === '' || $email === '' || $phone === '' || $address === '') {
+    if ($fullName === '' || $email === '' || $phone === '') {
         $errors[] = 'Please complete all profile fields.';
+    } elseif (!$accountLocation) {
+        $errors[] = 'Choose a valid province, municipality, and barangay.';
     } elseif (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
         $errors[] = 'Enter a valid email address.';
     } elseif ($newPassword !== '' && $currentPassword === '') {
@@ -37,20 +40,69 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 if (!$account || !password_verify($currentPassword, $account['password_hash'])) {
                     $errors[] = 'Your current password is incorrect.';
                 } else {
-                    $statement = $pdo->prepare('UPDATE users SET full_name = ?, email = ?, phone = ?, address = ?, password_hash = ? WHERE id = ?');
-                    $statement->execute([$fullName, $email, $phone, $address, password_hash($newPassword, PASSWORD_DEFAULT), $user['id']]);
+                    $statement = $pdo->prepare('UPDATE users SET full_name = ?, email = ?, phone = ?, address = ?, province_code = ?, province_name = ?, municipality_code = ?, municipality_name = ?, barangay_code = ?, barangay_name = ?, latitude = ?, longitude = ?, map_public = ?, password_hash = ? WHERE id = ?');
+                    $statement->execute([
+                        $fullName,
+                        $email,
+                        $phone,
+                        $accountLocation['address'],
+                        $accountLocation['province_code'],
+                        $accountLocation['province_name'],
+                        $accountLocation['municipality_code'],
+                        $accountLocation['municipality_name'],
+                        $accountLocation['barangay_code'],
+                        $accountLocation['barangay_name'],
+                        $accountLocation['latitude'],
+                        $accountLocation['longitude'],
+                        $mapPublic,
+                        password_hash($newPassword, PASSWORD_DEFAULT),
+                        $user['id'],
+                    ]);
                 }
             } else {
-                $statement = $pdo->prepare('UPDATE users SET full_name = ?, email = ?, phone = ?, address = ? WHERE id = ?');
-                $statement->execute([$fullName, $email, $phone, $address, $user['id']]);
+                $statement = $pdo->prepare('UPDATE users SET full_name = ?, email = ?, phone = ?, address = ?, province_code = ?, province_name = ?, municipality_code = ?, municipality_name = ?, barangay_code = ?, barangay_name = ?, latitude = ?, longitude = ?, map_public = ? WHERE id = ?');
+                $statement->execute([
+                    $fullName,
+                    $email,
+                    $phone,
+                    $accountLocation['address'],
+                    $accountLocation['province_code'],
+                    $accountLocation['province_name'],
+                    $accountLocation['municipality_code'],
+                    $accountLocation['municipality_name'],
+                    $accountLocation['barangay_code'],
+                    $accountLocation['barangay_name'],
+                    $accountLocation['latitude'],
+                    $accountLocation['longitude'],
+                    $mapPublic,
+                    $user['id'],
+                ]);
             }
             if (!$errors) {
-                $_SESSION['user'] = array_merge($user, ['full_name' => $fullName, 'email' => $email, 'phone' => $phone, 'address' => $address]);
+                $_SESSION['user'] = array_merge($user, [
+                    'full_name' => $fullName,
+                    'email' => $email,
+                    'phone' => $phone,
+                    'address' => $accountLocation['address'],
+                    'province_code' => $accountLocation['province_code'],
+                    'province_name' => $accountLocation['province_name'],
+                    'municipality_code' => $accountLocation['municipality_code'],
+                    'municipality_name' => $accountLocation['municipality_name'],
+                    'barangay_code' => $accountLocation['barangay_code'],
+                    'barangay_name' => $accountLocation['barangay_name'],
+                    'latitude' => $accountLocation['latitude'],
+                    'longitude' => $accountLocation['longitude'],
+                    'map_public' => $mapPublic,
+                ]);
                 flash('success', 'Your profile was updated successfully.');
                 redirect('profile.php');
             }
         }
     }
+}
+$accountLocationInput = [];
+foreach (['province_code', 'province_name', 'municipality_code', 'municipality_name', 'barangay_code', 'barangay_name', 'latitude', 'longitude'] as $locationField) {
+    $accountLocationInput[$locationField] = (string) ($_POST['account_' . $locationField] ?? $user[$locationField] ?? '');
 }
 ?><!doctype html>
 <html lang="en">
@@ -71,9 +123,25 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <?php render_errors($errors, 'We couldn\'t update your profile'); ?>
     <section class="panel profile-card">
         <div class="profile-heading"><div class="profile-avatar"><?= e(strtoupper(substr($user['full_name'], 0, 1))) ?></div><div><h2>Personal details</h2><p>These details are connected to your Pig Services account.</p></div></div>
-        <form class="profile-form" method="post"><div class="profile-fields"><label>Full name<input name="full_name" value="<?= e($user['full_name']) ?>" required autocomplete="name"></label><label>Email address<input type="email" name="email" value="<?= e($user['email']) ?>" required autocomplete="email"></label><label>Phone number<input name="phone" value="<?= e($user['phone']) ?>" required autocomplete="tel"></label><label>Address<input name="address" value="<?= e($user['address']) ?>" required autocomplete="street-address"></label></div><div class="profile-divider"><span>Password</span><small>Enter your current password to set a new one.</small></div><div class="profile-fields"><label>Current password<div class="password-control"><input id="current-password" type="password" name="current_password" autocomplete="current-password"><button class="password-toggle" type="button" data-target="current-password" aria-label="Show password" title="Show password">&#128065;</button></div></label><label>New password<div class="password-control"><input id="new-password" type="password" name="new_password" minlength="8" autocomplete="new-password" placeholder="Optional"><button class="password-toggle" type="button" data-target="new-password" aria-label="Show password" title="Show password">&#128065;</button></div></label></div><div class="profile-actions"><a class="button light" href="dashboard.php">Cancel</a><button class="button primary" type="submit">Save changes</button></div></form>
+        <form class="profile-form" method="post">
+            <div class="profile-fields">
+                <label>Full name<input name="full_name" value="<?= e((string) ($_POST['full_name'] ?? $user['full_name'])) ?>" required autocomplete="name"></label>
+                <label>Email address<input type="email" name="email" value="<?= e((string) ($_POST['email'] ?? $user['email'])) ?>" required autocomplete="email"></label>
+                <label>Phone number<input name="phone" value="<?= e((string) ($_POST['phone'] ?? $user['phone'])) ?>" required autocomplete="tel"></label>
+            </div>
+            <div class="profile-divider"><span>Location</span><small>Shown as an area-only pin when you choose to share it.</small></div>
+            <?php render_location_picker('account', $accountLocationInput); ?>
+            <label class="map-consent"><input type="checkbox" name="map_public" value="1" <?= (int) ($_POST['map_public'] ?? $user['map_public'] ?? 0) === 1 ? 'checked' : '' ?>> Show an approximate pin for my barangay and related service listings on the public map. My name, contact details, and exact address will not be displayed.</label>
+            <div class="profile-divider"><span>Password</span><small>Enter your current password to set a new one.</small></div>
+            <div class="profile-fields">
+                <label>Current password<div class="password-control"><input id="current-password" type="password" name="current_password" autocomplete="current-password"><button class="password-toggle" type="button" data-target="current-password" aria-label="Show password" title="Show password">&#128065;</button></div></label>
+                <label>New password<div class="password-control"><input id="new-password" type="password" name="new_password" minlength="8" autocomplete="new-password" placeholder="Optional"><button class="password-toggle" type="button" data-target="new-password" aria-label="Show password" title="Show password">&#128065;</button></div></label>
+            </div>
+            <div class="profile-actions"><a class="button light" href="dashboard.php">Cancel</a><button class="button primary" type="submit">Save changes</button></div>
+        </form>
     </section>
     </main><?php require __DIR__ . '/footer.php'; ?>
 <script src="assets/app.js"></script>
+<script src="assets/location.js"></script>
 </body>
 </html>

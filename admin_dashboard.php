@@ -16,14 +16,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             'full_name' => trim((string) ($_POST['full_name'] ?? '')),
             'email' => trim((string) ($_POST['email'] ?? '')),
             'phone' => trim((string) ($_POST['phone'] ?? '')),
-            'address' => trim((string) ($_POST['address'] ?? '')),
+            'location' => location_from_post($_POST, 'account'),
         ];
+        foreach (['province_code', 'province_name', 'municipality_code', 'municipality_name', 'barangay_code', 'barangay_name', 'latitude', 'longitude'] as $locationField) {
+            $editingUser[$locationField] = (string) ($_POST['account_' . $locationField] ?? '');
+        }
 
         if (!verify_csrf_token((string) ($_POST['csrf_token'] ?? ''))) {
             $errors[] = 'Your session expired. Refresh the page and try again.';
         } elseif ($userId < 1) {
             $errors[] = 'The selected account could not be found.';
-        } elseif ($editingUser['full_name'] === '' || $editingUser['email'] === '' || $editingUser['phone'] === '' || $editingUser['address'] === '') {
+        } elseif ($editingUser['full_name'] === '' || $editingUser['email'] === '' || $editingUser['phone'] === '' || !$editingUser['location']) {
             $errors[] = 'Complete all user details before saving.';
         } elseif (!filter_var($editingUser['email'], FILTER_VALIDATE_EMAIL)) {
             $errors[] = 'Enter a valid email address.';
@@ -31,7 +34,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             mb_strlen($editingUser['full_name']) > 120
             || mb_strlen($editingUser['email']) > 160
             || mb_strlen($editingUser['phone']) > 30
-            || mb_strlen($editingUser['address']) > 255
+            || mb_strlen($editingUser['location']['address']) > 255
         ) {
             $errors[] = 'One or more user details exceed the allowed length.';
         } else {
@@ -48,8 +51,23 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 if ($emailCheck->fetch()) {
                     $errors[] = 'That email address is already in use.';
                 } else {
-                    $statement = $pdo->prepare('UPDATE users SET full_name = ?, email = ?, phone = ?, address = ? WHERE id = ? AND role <> \'admin\'');
-                    $statement->execute([$editingUser['full_name'], $editingUser['email'], $editingUser['phone'], $editingUser['address'], $userId]);
+                    $location = $editingUser['location'];
+                    $statement = $pdo->prepare('UPDATE users SET full_name = ?, email = ?, phone = ?, address = ?, province_code = ?, province_name = ?, municipality_code = ?, municipality_name = ?, barangay_code = ?, barangay_name = ?, latitude = ?, longitude = ? WHERE id = ? AND role <> \'admin\'');
+                    $statement->execute([
+                        $editingUser['full_name'],
+                        $editingUser['email'],
+                        $editingUser['phone'],
+                        $location['address'],
+                        $location['province_code'],
+                        $location['province_name'],
+                        $location['municipality_code'],
+                        $location['municipality_name'],
+                        $location['barangay_code'],
+                        $location['barangay_name'],
+                        $location['latitude'],
+                        $location['longitude'],
+                        $userId,
+                    ]);
                     flash('success', 'User details updated successfully.');
                     redirect('admin_dashboard.php');
                 }
@@ -58,7 +76,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 } elseif (isset($_GET['edit'])) {
     $userId = (int) $_GET['edit'];
-    $statement = $pdo->prepare("SELECT id, full_name, email, phone, address FROM users WHERE id = ? AND role <> 'admin' LIMIT 1");
+    $statement = $pdo->prepare("SELECT id, full_name, email, phone, address, province_code, province_name, municipality_code, municipality_name, barangay_code, barangay_name, latitude, longitude FROM users WHERE id = ? AND role <> 'admin' LIMIT 1");
     $statement->execute([$userId]);
     $editingUser = $statement->fetch() ?: null;
 
@@ -81,7 +99,7 @@ $totalUsers = (int) $pdo->query("SELECT COUNT(*) FROM users WHERE role <> 'admin
 <body>
 <header class="shell topbar">
     <a class="brand" href="admin_dashboard.php"><span class="brand-mark">P</span> Pig Services</a>
-    <nav class="nav"><span><?= e($admin['full_name']) ?> · Administrator</span><a class="button light small" href="logout.php">Sign out</a></nav>
+    <nav class="nav"><span><?= e($admin['full_name']) ?> · Administrator</span><a class="button light small" href="map.php">Community map</a><a class="button light small" href="logout.php">Sign out</a></nav>
 </header>
 <main class="shell dashboard-page">
     <div class="page-heading">
@@ -101,7 +119,7 @@ $totalUsers = (int) $pdo->query("SELECT COUNT(*) FROM users WHERE role <> 'admin
                 <label>Full name<input name="full_name" maxlength="120" value="<?= e($editingUser['full_name']) ?>" required autocomplete="name"></label>
                 <label>Email address<input type="email" name="email" maxlength="160" value="<?= e($editingUser['email']) ?>" required autocomplete="email"></label>
                 <label>Phone number<input name="phone" maxlength="30" value="<?= e($editingUser['phone']) ?>" required autocomplete="tel"></label>
-                <label>Address<input name="address" maxlength="255" value="<?= e($editingUser['address']) ?>" required autocomplete="street-address"></label>
+                <?php render_location_picker('account', $editingUser); ?>
                 <button class="button primary" type="submit">Save user details</button>
             </form>
         </section>
@@ -118,5 +136,8 @@ $totalUsers = (int) $pdo->query("SELECT COUNT(*) FROM users WHERE role <> 'admin
         <?php else: ?><p class="empty-state">No user accounts have been created yet.</p><?php endif; ?>
     </section>
     <section class="panel admin-section admin-summary"><div><span class="eyebrow">Access control</span><h2>Accounts are available immediately.</h2><p>Pig owners, female owners, and veterinary service providers can sign in as soon as they create an account. No administrator approval is needed.</p></div></section>
+    </main>
+    <?php require __DIR__ . '/footer.php'; ?>
+    <script src="assets/location.js"></script>
 </body>
 </html>
