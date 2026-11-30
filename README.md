@@ -58,7 +58,7 @@ Run `setup_admin.php` once on the hosted site and choose your administrator emai
 
 Real-time chat uses [Pusher Channels](https://pusher.com/channels/), a hosted WebSocket service. Messages are still saved in MySQL; Pusher delivers new-message events to the other participant's private conversation channel. Create a Channels app in the Pusher dashboard and choose a plan that fits its current free-tier limits.
 
-Set these variables in the **PHP app host's runtime environment** (not in source files or a public GitHub repository):
+Set these variables in the **PHP app host's runtime environment** (not in source files  or a public GitHub repository):
 
 - `PUSHER_APP_ID`
 - `PUSHER_APP_KEY`
